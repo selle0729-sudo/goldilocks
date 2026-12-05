@@ -904,7 +904,7 @@ const evCard = e => `<div class="evc"><div class="e">${e.room} ${esc(e.e)}</div>
 
 /* ---------- finish & report ---------- */
 // ▼ 구글 Apps Script 웹 앱 주소 (설정하면 결과 자동 제출 + 교사용 실시간 순위)
-const SCRIPT_URL = '';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyt52QSaFktvjbXDgNVgwvuHT6OqsaYvB8LUptC37050v2BNCV8oDE32u4WnjHteZPG/exec';
 const stars = w => w <= 2 ? 3 : w <= 5 ? 2 : 1;
 function finish(){
   if (S.final == null){ S.final = remaining(); S.finishedAt = Date.now(); }
