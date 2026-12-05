@@ -140,9 +140,12 @@ main{max-width:940px;margin:0 auto;padding:18px max(14px,env(safe-area-inset-lef
 .para .pn{position:absolute;left:12px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--wood);color:#fff;font:800 14px/28px var(--body);text-align:center}
 .say-btn{position:absolute;right:8px;top:8px;min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-size:18px}
 .para p{margin:0;padding-right:44px}
-mark.n{background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 88%,transparent 88%);color:inherit;border-radius:4px;padding:2px 2px;cursor:pointer;border-bottom:3px solid var(--honey-d);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+mark.n{padding:3px 2px!important;background:linear-gradient(transparent 12%,var(--mark) 12%,var(--mark) 88%,transparent 88%);color:inherit;border-radius:4px;padding:2px 2px;cursor:pointer;border-bottom:3px solid var(--honey-d);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 mark.n.seen{background:linear-gradient(transparent 12%,var(--mark-done) 12%,var(--mark-done) 88%,transparent 88%);border-bottom-color:var(--forest)}
 mark.n.cur{outline:3px solid var(--honey-d);outline-offset:1px}
+.note-inline{position:relative;background:var(--paper);border:3px solid var(--wood);border-radius:18px;padding:12px 60px 14px 16px;margin:-4px 0 14px;box-shadow:var(--shadow);animation:fadeIn .2s}
+.note-inline .ni-h{font-family:var(--title);font-size:17px;color:var(--wood)}
+.note-inline .ni-x{position:absolute;right:8px;top:8px}
 .note-panel{display:none;background:var(--paper);border:3px solid var(--wood);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow)}
 .note-panel h3{font-size:20px;color:var(--wood);margin-bottom:6px}
 .note-empty{color:var(--sub);font-weight:700}
@@ -156,7 +159,7 @@ mark.n.cur{outline:3px solid var(--honey-d);outline-offset:1px}
 .sheet-in{max-width:900px;margin:0 auto;display:flex;gap:12px;align-items:flex-start}
 .sheet-in .x{margin-left:auto;flex:none}
 @media(min-width:1000px){.sheet.side-mode{display:none}}
-.startbar{position:sticky;bottom:12px;z-index:20;display:flex;justify-content:center;margin-top:12px}
+.startbar{display:flex;justify-content:center;margin-top:16px}
 
 /* ---------- missions ---------- */
 details.review{background:var(--wood-soft);border-radius:16px;margin-bottom:14px;border:2px solid var(--line)}
@@ -561,6 +564,16 @@ function bindParas(root, room, onNote){
   root.querySelectorAll('mark.n').forEach(m => { const f = () => onNote(+m.dataset.ni, m); m.onclick = f; m.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); f(); } }; });
 }
 function noteHTML(room, ni){ const [p, e] = room.notes[ni]; return `<div class="note-phrase">🔎 ${esc(p)}</div><div class="note-exp">${e}</div>`; }
+function inlineNote(room, ni, el){
+  document.querySelectorAll('.note-inline').forEach(x => x.remove());
+  const para = el.closest('.para'); if (!para) return;
+  const box = document.createElement('div');
+  box.className = 'note-inline';
+  box.innerHTML = `<div class="ni-h">🗒️ 수사 노트</div>${noteHTML(room, ni)}<button class="iconbtn ni-x" aria-label="닫기">✕</button>`;
+  para.insertAdjacentElement('afterend', box);
+  box.querySelector('.ni-x').onclick = () => box.remove();
+  try { box.scrollIntoView({ behavior:'smooth', block:'nearest' }); } catch(e){ box.scrollIntoView(false); }
+}
 function showSheet(html){ $('#sheetBody').innerHTML = html; $('#sheet').classList.add('on'); }
 function hideSheet(){ $('#sheet').classList.remove('on'); }
 $('#sheetX').onclick = hideSheet;
@@ -646,9 +659,8 @@ function renderRead(app, room){
     <ul class="howto"><li>본문 함께 소리 내어 읽기 (🔊 듣기 가능)</li><li>형광펜 표현 터치하기 → 수사 노트 확인</li><li>노트를 모두 열면 미션 시작</li></ul>
     <div class="counter"><span>🗒️ 수사 노트 ${done}/${n}</span><div class="bar"><i style="width:${done / n * 100}%"></i></div></div>
   </div>
-  <div class="read-grid side" style="margin-top:16px">
+  <div class="read-grid" style="margin-top:16px">
     <div id="paras">${parasHTML(room, S.opened, true)}</div>
-    <aside class="note-panel" id="np"><h3>🗒️ 수사 노트</h3><div id="npb" class="note-empty">형광펜 표현 터치하기</div></aside>
   </div>
   <div class="startbar"><button class="btn ${done === n ? 'green' : ''}" id="start" ${done === n ? '' : 'disabled'}>${done === n ? '수사 시작 🔍' : `🔒 노트 ${n - done}개 남음`}</button></div>`;
   const wide = () => matchMedia('(min-width:1000px)').matches;
@@ -656,9 +668,7 @@ function renderRead(app, room){
     if (!S.opened.includes(ni)){ S.opened.push(ni); save(); }
     document.querySelectorAll('mark.cur').forEach(m => m.classList.remove('cur'));
     document.querySelectorAll(`mark[data-ni="${ni}"]`).forEach(m => { m.classList.add('seen', 'cur'); });
-    const html = noteHTML(room, ni);
-    $('#npb').className = ''; $('#npb').innerHTML = html;
-    if (!wide()) showSheet(html);
+    inlineNote(room, ni, el);
     const d = S.opened.length;
     app.querySelector('.counter').innerHTML = `<span>🗒️ 수사 노트 ${d}/${n}</span><div class="bar"><i style="width:${d / n * 100}%"></i></div>`;
     const b = $('#start');
@@ -682,7 +692,7 @@ function renderMission(app, room){
       <div id="mb"></div>
     </div>
   </div>`;
-  if (room.paras) bindParas($('#rv'), room, ni => showSheet(noteHTML(room, ni)));
+  if (room.paras) bindParas($('#rv'), room, (ni, el) => inlineNote(room, ni, el));
   const mb = $('#mb');
   ({touch:mTouch, mc:mMC, tf:mTF, blank:mBlank, order:mOrder, photo:mPhoto, multi:mMulti})[m.t](mb, m, room);
 }
